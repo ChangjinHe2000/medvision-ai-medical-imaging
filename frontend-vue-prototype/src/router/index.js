@@ -6,12 +6,12 @@ import Dashboard from '../views/Dashboard.vue'
 import CaseList from '../views/CaseList.vue'
 import UploadCase from '../views/UploadCase.vue'
 import CaseDetail from '../views/CaseDetail.vue'
-import ThreeDViewer from '../views/ThreeDViewer.vue'
 import ReportView from '../views/ReportView.vue'
 import GliomaUploadCase from '../views/GliomaUploadCase.vue'
-import GliomaCaseDetail from '../views/GliomaCaseDetail.vue'
 import AiTraceCenter from '../views/AiTraceCenter.vue'
 
+const ThreeDViewer = () => import('../views/ThreeDViewer.vue')
+const GliomaCaseDetail = () => import('../views/GliomaCaseDetail.vue')
 const GpuWorkbench = () => import('../views/GpuWorkbench.vue')
 const KnowledgeBaseView = () => import('../views/KnowledgeBaseView.vue')
 
