@@ -118,7 +118,7 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, ref } from 'vue'
+import { nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import MarkdownIt from 'markdown-it'
 import { useRoute, useRouter } from 'vue-router'
@@ -214,11 +214,11 @@ async function sendChat() {
         content: message.content
       }))
 
-    const assistantMessage = {
+    const assistantMessage = reactive({
       role: 'assistant',
       content: '',
       streaming: true
-    }
+    })
     chatMessages.value.push({
       role: 'user',
       content: question
@@ -229,15 +229,12 @@ async function sendChat() {
 
     const payload = await streamAiReportChat(caseId, question, history, async delta => {
       assistantMessage.content += delta
-      chatMessages.value = [...chatMessages.value]
       await scrollChatToBottom()
     })
 
     assistantMessage.streaming = false
     if (payload?.messages) {
       chatMessages.value = payload.messages
-    } else {
-      chatMessages.value = [...chatMessages.value]
     }
     await scrollChatToBottom()
   } catch (err) {
@@ -245,7 +242,6 @@ async function sendChat() {
     if (lastMessage?.streaming) {
       lastMessage.streaming = false
       lastMessage.content = lastMessage.content || 'AI 问答失败'
-      chatMessages.value = [...chatMessages.value]
     }
     ElMessage.error(err?.message || err?.response?.data?.detail || 'AI 问答失败')
   } finally {
