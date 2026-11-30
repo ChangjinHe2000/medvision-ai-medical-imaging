@@ -41,7 +41,7 @@
         <div
           v-if="reportMode === 'preview'"
           class="report-markdown"
-          v-html="renderMarkdown(report)"
+          v-html="renderedReport"
         ></div>
         <el-input
           v-else
@@ -118,7 +118,7 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import MarkdownIt from 'markdown-it'
 import { useRoute, useRouter } from 'vue-router'
@@ -141,6 +141,7 @@ const caseId = route.params.caseId
 const loading = ref(false)
 const generating = ref(false)
 const report = ref('')
+const renderedReport = computed(() => renderMarkdown(report.value))
 const reportMode = ref('preview')
 const chatLoading = ref(false)
 const chatSending = ref(false)
