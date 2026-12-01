@@ -209,6 +209,7 @@ const ppglResult = ref(null)
 const sliceGallery = ref([])
 const overlayVersion = ref(Date.now())
 let pollTimer = null
+let disposed = false
 
 const summary = computed(() => result.value?.summary || {})
 const organStatus = computed(() => status.value.organ || status.value)
@@ -308,7 +309,7 @@ function clearPoll() {
 }
 
 function ensurePolling() {
-  if (pollTimer) return
+  if (disposed || pollTimer) return
   pollTimer = setInterval(loadStatus, 3000)
 }
 
@@ -409,7 +410,10 @@ function goKnowledge() {
 }
 
 onMounted(loadStatus)
-onUnmounted(clearPoll)
+onUnmounted(() => {
+  disposed = true
+  clearPoll()
+})
 </script>
 
 <style scoped>
