@@ -143,6 +143,7 @@ const viewerReloadKey = ref(0)
 const layers = reactive({ edema: true, net: true, et: true })
 const positions = reactive({ axial: 0, coronal: 0, sagittal: 0 })
 let pollTimer = null
+let disposed = false
 
 const active = computed(() => ['queued', 'running'].includes(caseInfo.value.status))
 const completed = computed(() => caseInfo.value.status === 'completed')
@@ -195,7 +196,7 @@ async function loadCase(silent = false) {
   try {
     caseInfo.value = await getCase(caseId)
     if (caseInfo.value.status === 'completed') await loadDerived()
-    if (active.value && !pollTimer) pollTimer = setInterval(() => loadCase(true), 3000)
+    if (!disposed && active.value && !pollTimer) pollTimer = setInterval(() => loadCase(true), 3000)
     if (!active.value && pollTimer) {
       clearInterval(pollTimer)
       pollTimer = null
@@ -244,7 +245,11 @@ function openSegmentation() {
 }
 
 onMounted(() => loadCase())
-onUnmounted(() => { if (pollTimer) clearInterval(pollTimer) })
+onUnmounted(() => {
+  disposed = true
+  if (pollTimer) clearInterval(pollTimer)
+  pollTimer = null
+})
 </script>
 
 <style scoped>
