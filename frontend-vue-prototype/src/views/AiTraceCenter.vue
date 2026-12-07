@@ -96,7 +96,7 @@
       <template #header>
         <div class="section-header">
           <strong>调用链路详情</strong>
-          <el-button link @click="selectedTrace = null">收起</el-button>
+          <el-button link @click="closeTrace">收起</el-button>
         </div>
       </template>
       <div class="trace-identity">
@@ -155,6 +155,7 @@ const operationFilter = ref('')
 const statusFilter = ref('')
 const lastUpdatedAt = ref('')
 let refreshTimer = null
+let traceDetailRequest = 0
 
 const operationOptions = [
   { value: 'rag_query', label: '医学知识库问答' },
@@ -199,11 +200,20 @@ async function loadAll() {
 }
 
 async function selectTrace(traceId) {
+  const requestId = ++traceDetailRequest
   try {
-    selectedTrace.value = await getTraceDetail(traceId)
+    const detail = await getTraceDetail(traceId)
+    if (requestId === traceDetailRequest) selectedTrace.value = detail
   } catch (error) {
-    ElMessage.error(error?.response?.data?.detail || '调用链路详情读取失败')
+    if (requestId === traceDetailRequest) {
+      ElMessage.error(error?.response?.data?.detail || '调用链路详情读取失败')
+    }
   }
+}
+
+function closeTrace() {
+  traceDetailRequest += 1
+  selectedTrace.value = null
 }
 
 function operationLabel(value) {
@@ -291,6 +301,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  closeTrace()
   if (refreshTimer) window.clearInterval(refreshTimer)
 })
 </script>
