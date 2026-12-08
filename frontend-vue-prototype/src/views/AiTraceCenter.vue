@@ -156,6 +156,7 @@ const statusFilter = ref('')
 const lastUpdatedAt = ref('')
 let refreshTimer = null
 let traceDetailRequest = 0
+let traceListRequest = 0
 
 const operationOptions = [
   { value: 'rag_query', label: '医学知识库问答' },
@@ -169,17 +170,21 @@ const operationOptions = [
 ]
 
 async function loadTraces(silent = false) {
+  const requestId = ++traceListRequest
   try {
     const payload = await getTraceList({
       limit: 80,
       operation: operationFilter.value || undefined,
       status: statusFilter.value || undefined
     })
+    if (requestId !== traceListRequest) return
     traces.value = payload.traces || []
     summary.value = payload.summary || {}
     lastUpdatedAt.value = new Date().toISOString()
   } catch (error) {
-    if (!silent) ElMessage.error(error?.response?.data?.detail || 'AI Trace 读取失败')
+    if (requestId === traceListRequest && !silent) {
+      ElMessage.error(error?.response?.data?.detail || 'AI Trace 读取失败')
+    }
   }
 }
 
@@ -301,6 +306,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  traceListRequest += 1
   closeTrace()
   if (refreshTimer) window.clearInterval(refreshTimer)
 })
