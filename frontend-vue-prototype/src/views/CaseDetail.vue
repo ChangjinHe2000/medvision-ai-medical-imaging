@@ -45,11 +45,16 @@
 
           <div v-if="sliceCards.length" class="slice-gallery">
             <div
-              v-for="item in sliceCards"
+              v-for="(item, index) in sliceCards"
               :key="item.filename"
               class="slice-tile"
             >
-              <img :src="item.url" :alt="item.title" />
+              <img
+                :src="item.url"
+                :alt="item.title"
+                :loading="index < 2 ? 'eager' : 'lazy'"
+                decoding="async"
+              />
               <div class="slice-caption">
                 <strong>{{ item.title }}</strong>
                 <span>{{ planeText(item.plane) }} · 第 {{ item.index }} 层</span>
