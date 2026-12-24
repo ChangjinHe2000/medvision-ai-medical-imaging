@@ -744,12 +744,17 @@ function prepareLoadedMesh(child, name) {
 
 async function loadHighResolutionMesh(item, notify = true) {
   if (item.highLoading || item.highLoaded || !modelRoot) return false
+  const sequence = loadSequence
   item.highLoading = true
   try {
     const meshUrl = item.meshSource === 'ppgl'
       ? getPpglOrganMeshUrl(caseId, item.label_id)
       : getOrganMeshUrl(caseId, item.label_id)
     const gltf = await loadGlb(`${meshUrl}?t=${Date.now()}`)
+    if (sequence !== loadSequence || !modelRoot) {
+      disposeObject(gltf.scene)
+      return false
+    }
     const highMeshes = []
     gltf.scene.traverse(child => {
       if (!child.isMesh) return
@@ -777,7 +782,9 @@ async function loadHighResolutionMesh(item, notify = true) {
     if (notify) ElMessage.success(`${displayName(item.name)}已切换为高清表面`)
     return true
   } catch (error) {
-    if (notify) ElMessage.error(error?.message || '高清器官模型加载失败')
+    if (notify && sequence === loadSequence && modelRoot) {
+      ElMessage.error(error?.message || '高清器官模型加载失败')
+    }
     return false
   } finally {
     item.highLoading = false
