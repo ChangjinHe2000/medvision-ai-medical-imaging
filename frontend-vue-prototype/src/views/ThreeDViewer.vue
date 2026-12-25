@@ -821,6 +821,7 @@ async function loadViewer() {
 
   try {
     await nextTick()
+    if (sequence !== loadSequence) return
     initScene()
 
     const [organResult, ppglResult] = await Promise.allSettled([
@@ -849,7 +850,10 @@ async function loadViewer() {
     loadingMessage.value = '正在创建三维场景'
     for (const item of meshSources) {
       const gltf = await loadGlb(`${item.url}?t=${Date.now()}`)
-      if (sequence !== loadSequence) return
+      if (sequence !== loadSequence) {
+        disposeObject(gltf.scene)
+        return
+      }
       gltf.scene.traverse(child => {
         if (!child.isMesh) return
         const name = resolveMeshName(sourceMeshName(child))
@@ -870,6 +874,7 @@ async function loadViewer() {
     loadingMessage.value = '正在渲染三维模型'
     await new Promise(resolve => window.requestAnimationFrame(resolve))
   } catch (error) {
+    if (sequence !== loadSequence) return
     console.error(error)
     errorMessage.value = error?.message || '当前病例没有可加载的三维模型，请确认分割已完成并已生成 scene.glb'
   } finally {
@@ -886,6 +891,7 @@ function reloadViewer() {
 onMounted(loadViewer)
 
 onBeforeUnmount(() => {
+  loadSequence += 1
   if (animationId) window.cancelAnimationFrame(animationId)
   resizeObserver?.disconnect()
   clearModel()
