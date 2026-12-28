@@ -81,6 +81,7 @@ let animationId
 let model
 let modelBounds
 let resizeObserver
+let loadSequence = 0
 
 function init() {
   if (renderer || !host.value) return
@@ -109,16 +110,18 @@ function init() {
   animate()
 }
 
-function disposeModel() {
-  if (!model) return
-  scene?.remove(model)
-  model.traverse(node => {
+function disposeModel(target = model) {
+  if (!target) return
+  scene?.remove(target)
+  target.traverse(node => {
     node.geometry?.dispose?.()
     if (Array.isArray(node.material)) node.material.forEach(material => material.dispose?.())
     else node.material?.dispose?.()
   })
-  model = null
-  modelBounds = null
+  if (target === model) {
+    model = null
+    modelBounds = null
+  }
 }
 
 function setRegionVisibility(item) {
@@ -157,18 +160,26 @@ async function toggleFullscreen() {
 
 async function load() {
   if (!props.caseId) return
+  const sequence = ++loadSequence
   loading.value = true
   errorMessage.value = ''
   modelReady.value = false
   try {
     await nextTick()
+    if (sequence !== loadSequence) return
     init()
     const manifest = await getMeshManifest(props.caseId)
+    if (sequence !== loadSequence) return
     regions.value = manifest.mesh?.regions || []
     const response = await fetch(`${getMeshFileUrl(props.caseId)}?t=${Date.now()}`)
     if (!response.ok) throw new Error(`三维模型下载失败：HTTP ${response.status}`)
     const buffer = await response.arrayBuffer()
+    if (sequence !== loadSequence) return
     const gltf = await new Promise((resolve, reject) => new GLTFLoader().parse(buffer, '', resolve, reject))
+    if (sequence !== loadSequence) {
+      disposeModel(gltf.scene)
+      return
+    }
     disposeModel()
     model = gltf.scene
     scene.add(model)
@@ -178,10 +189,11 @@ async function load() {
     resetView()
     modelReady.value = true
   } catch (error) {
+    if (sequence !== loadSequence) return
     disposeModel()
     errorMessage.value = apiErrorMessage(error, '三维模型尚未生成')
   } finally {
-    loading.value = false
+    if (sequence === loadSequence) loading.value = false
   }
 }
 
@@ -199,6 +211,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  loadSequence += 1
   resizeObserver?.disconnect()
   document.removeEventListener('fullscreenchange', resize)
   if (animationId) cancelAnimationFrame(animationId)
